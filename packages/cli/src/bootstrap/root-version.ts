@@ -25,6 +25,9 @@
  */
 export function isRootVersionRequest(argv: readonly string[]): boolean {
   for (const token of argv) {
+    // POSIX end-of-options marker: everything after `--` is positional/literal,
+    // so a `--version` after it is not a version request.
+    if (token === '--') return false;
     if (token === '--version' || token === '-V') return true;
     // The first non-flag token is the subcommand verb — any `--version` after it
     // is the subcommand's, not the root's.

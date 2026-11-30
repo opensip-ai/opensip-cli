@@ -143,8 +143,17 @@ function extractTimeoutAssignment(line: string): { timeout: number; matchText: s
   const idx = lowerLine.indexOf('timeout');
   if (idx === -1) return null;
 
-  // Skip if this is setTimeout (handled separately)
-  if (idx >= 3 && lowerLine.slice(idx - 3, idx) === 'set') return null;
+  // Skip if this is setTimeout (handled separately). Require a word
+  // boundary before "set" so identifiers merely ending in "...set"
+  // (resetTimeout, offsetTimeout, presetTimeout, ...) aren't mistaken
+  // for the setTimeout identifier and silently dropped.
+  if (
+    idx >= 3 &&
+    lowerLine.slice(idx - 3, idx) === 'set' &&
+    !isAlphanumericChar(lowerLine[idx - 4])
+  ) {
+    return null;
+  }
 
   const afterTimeout = line.slice(Math.max(0, idx + 7));
   let i = 0;

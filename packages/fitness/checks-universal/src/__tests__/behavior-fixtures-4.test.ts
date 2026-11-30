@@ -397,6 +397,24 @@ describe('no-hardcoded-timeouts edges', () => {
     expect(result.signals.length).toBe(1);
     expect(result.signals[0]?.message).toContain('90000ms');
   });
+
+  it('does not mistake "...set" + "Timeout" identifiers for setTimeout', async () => {
+    // extractTimeoutAssignment's setTimeout-exclusion check matched the last
+    // 3 characters before "timeout" against "set" with no word-boundary
+    // check, so any identifier ending in "...set" (resetTimeout,
+    // offsetTimeout, presetTimeout, ...) was mistaken for the setTimeout
+    // identifier (handled separately) and silently skipped here.
+    writeFixture(
+      cwd,
+      'src/reset-timeout.ts',
+      ['export class Client {', '  resetTimeout = 15000;', '}'].join('\n'),
+    );
+    const result = await findCheck('no-hardcoded-timeouts').run(cwd, {
+      targetFiles: [join(cwd, 'src/reset-timeout.ts')],
+    });
+    expect(result.signals.length).toBe(1);
+    expect(result.signals[0]?.message).toContain('15000ms');
+  });
 });
 
 // =============================================================================
