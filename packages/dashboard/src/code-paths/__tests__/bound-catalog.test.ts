@@ -109,6 +109,36 @@ describe('boundGraphCatalog', () => {
     expect(features.edge).toEqual([{ from: 'a', to: 'b', weight: 1 }]);
   });
 
+  // Regression: a catalog with no `edge` feature at all (e.g. built before
+  // the coupling feature existed, or missing `features` entirely) used to be
+  // coerced to `features: { edge: [] }`. The coupling view distinguishes "no
+  // coupling data computed" (features/edge absent) from "computed, zero
+  // cross-package calls" (edge is an empty array) — coercing the former to
+  // the latter made the client always render the wrong empty-state message.
+  it('leaves `features` absent when the source catalog has no edge feature', () => {
+    const noFeatures = catalog(1) as unknown as Record<string, unknown>;
+    delete noFeatures.features;
+    const { catalog: projected } = boundGraphCatalog(noFeatures as unknown as GraphCatalog);
+
+    expect(projected).not.toHaveProperty('features');
+  });
+
+  it('leaves `features` absent when the source catalog has other features but no edge', () => {
+    const base = catalog(1) as unknown as Record<string, unknown>;
+    base.features = { function: {}, package: {}, scc: [] };
+    const { catalog: projected } = boundGraphCatalog(base as unknown as GraphCatalog);
+
+    expect(projected).not.toHaveProperty('features');
+  });
+
+  it('keeps an empty `edge: []` array when the feature was computed with zero edges', () => {
+    const base = catalog(1) as unknown as Record<string, unknown>;
+    base.features = { edge: [] };
+    const { catalog: projected } = boundGraphCatalog(base as unknown as GraphCatalog);
+
+    expect(projected?.features).toEqual({ edge: [] });
+  });
+
   it('strips per-occurrence fields the client contract does not declare', () => {
     const { catalog: projected } = boundGraphCatalog(catalog(1));
     const occ = (projected?.functions.h0000 ?? [])[0] ?? {};

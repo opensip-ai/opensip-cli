@@ -27,6 +27,10 @@ describe('isRootVersionRequest', () => {
     // No version flag at all.
     [['fit', '--json']],
     [[]],
+    // POSIX end-of-options marker: everything after `--` is positional, so a
+    // following `--version` token is literal, not a version request.
+    [['--', '--version']],
+    [['--no-cloud', '--', '-V']],
   ])('does NOT treat %j as a bare CLI version request', (argv) => {
     expect(isRootVersionRequest(argv)).toBe(false);
   });

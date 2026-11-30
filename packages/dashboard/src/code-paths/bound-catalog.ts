@@ -84,8 +84,14 @@ export interface ReportGraphCatalog {
   readonly cacheKey?: string;
   readonly builtAt?: string;
   readonly resolutionMode?: string;
-  /** Only `edge` is read (by the coupling view); the other feature maps are not. */
-  readonly features: { readonly edge: unknown };
+  /**
+   * Only `edge` is read (by the coupling view); the other feature maps are
+   * not. Absent (not merely an empty `edge: []`) is a distinct, meaningful
+   * state the coupling view renders differently: "no coupling data computed
+   * for this catalog" versus "computed, and there are zero cross-package
+   * calls".
+   */
+  readonly features?: { readonly edge: unknown };
   readonly functions: Record<string, readonly Record<string, unknown>[]>;
 }
 
@@ -169,7 +175,11 @@ export function boundGraphCatalog(
     ...(catalog.cacheKey === undefined ? {} : { cacheKey: catalog.cacheKey }),
     builtAt: catalog.builtAt,
     ...(catalog.resolutionMode === undefined ? {} : { resolutionMode: catalog.resolutionMode }),
-    features: { edge: catalog.features?.edge ?? [] },
+    // Preserve "no edge feature computed" as absence rather than coercing it
+    // to `edge: []` — the coupling view distinguishes "no coupling data"
+    // (features/edge absent) from "computed, zero cross-package calls"
+    // (edge is an empty array), and `?? []` collapsed both into the latter.
+    ...(catalog.features?.edge === undefined ? {} : { features: { edge: catalog.features.edge } }),
   };
 
   // Budget left for the function map once the fixed parts are accounted for.
